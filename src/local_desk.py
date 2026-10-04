@@ -52,25 +52,38 @@ def operator_turn_text(content: str) -> str:
     return content or ""
 
 
-def read_operator_turn() -> str:
-    """The latest user row in Studio. This is the operator's turn, not a tool argument."""
+def invoking_chat_id() -> Optional[str]:
+    """The Msty chat that called this tool.
+
+    A stdio MCP tools/call carries the model's arguments and no chat id.
+    Msty's stored calls have been question-only. Until the client sends the
+    chat id, this stays unknown and delete/move stay refused.
+    """
+    return None
+
+
+def read_operator_turn(chat_split_id: Optional[str], database_path: Optional[Path] = None) -> str:
+    """The latest user row in one chat. An unscoped newest-row read is not consent."""
+    if not chat_split_id:
+        raise PermissionError("Refused. This process cannot see which chat invoked the tool.")
     from src.db import connect
 
-    conn = connect(readonly=True)
+    conn = connect(readonly=True, database_path=str(database_path) if database_path else None)
     try:
         conn.row_factory = None
         row = conn.execute(
             """
             SELECT content FROM conversationTextMessages
-            WHERE role = 'user'
+            WHERE role = 'user' AND chatSplitId = ?
             ORDER BY createdAt DESC
             LIMIT 1
-            """
+            """,
+            (chat_split_id,),
         ).fetchone()
     finally:
         conn.close()
     if row is None:
-        raise PermissionError("Refused. No operator turn was found.")
+        raise PermissionError("Refused. No operator turn was found for this chat.")
     text = operator_turn_text(row[0] or "")
     if not text.strip():
         raise PermissionError("Refused. The operator turn was empty.")
@@ -146,8 +159,11 @@ def write_file(path: str, content: str, root: Optional[Path] = None) -> str:
     return f"Wrote {target.name} ({len(content)} characters)."
 
 
-def delete_file(path: str, root: Optional[Path] = None, turn: Optional[str] = None) -> str:
-    require_yes(turn if turn is not None else read_operator_turn(), path)
+def delete_file(path: str, root: Optional[Path] = None, database_path: Optional[Path] = None) -> str:
+    base = (root or frontier_workspace()).resolve()
+    workspace_branch(base)
+    chat_id = invoking_chat_id()
+    require_yes(read_operator_turn(chat_id, database_path), path)
     target = inside_workspace(path, root)
     if not target.is_file():
         raise FileNotFoundError(f"Not a file: {path}")
@@ -159,9 +175,12 @@ def move_file(
     source: str,
     destination: str,
     root: Optional[Path] = None,
-    turn: Optional[str] = None,
+    database_path: Optional[Path] = None,
 ) -> str:
-    require_yes(turn if turn is not None else read_operator_turn(), source, destination)
+    base = (root or frontier_workspace()).resolve()
+    workspace_branch(base)
+    chat_id = invoking_chat_id()
+    require_yes(read_operator_turn(chat_id, database_path), source, destination)
     src = inside_workspace(source, root)
     dest = inside_workspace(destination, root)
     if not src.is_file():
