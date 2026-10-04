@@ -425,7 +425,8 @@ Version one tools:
 
 - `ask_frontier`
 - `read_file` and `write_file` inside `MSTY_FRONTIER_WORKSPACE`
-- `delete_file` and `move_file`, which refuse unless the user message names the path and says yes
+- `delete_file` and `move_file` read the operator's latest Msty turn. They refuse unless that turn names the path and says yes. A string the model passes in is not consent.
+- `write_file` refuses unless the workspace git branch is a scratch branch (`feat/`, `fix/`, `scratch/`, or `wip/`). `main`, `master`, and `canonical` are refused.
 - `brave_search` (`BRAVE_API_KEY`)
 - `memory_search` (`MSTY_MEMORY_COMMAND`, the Memory Service executable)
 - `github_read` for a file or an issue (`GITHUB_PERSONAL_ACCESS_TOKEN`)

@@ -46,26 +46,46 @@ def test_path_cannot_escape_workspace(tmp_path: Path):
         inside_workspace(str(tmp_path), tmp_path)
 
 
+def _git(tmp_path: Path, branch: str) -> None:
+    subprocess_run = __import__("subprocess").run
+    subprocess_run(["git", "init", "-b", branch], cwd=tmp_path, check=True, capture_output=True)
+
+
+def test_write_refuses_main_and_canonical(tmp_path: Path):
+    _git(tmp_path, "main")
+    with pytest.raises(PermissionError, match="not allowed"):
+        write_file("notes/hello.txt", "hello", tmp_path)
+    canon = tmp_path / "canon"
+    canon.mkdir()
+    _git(canon, "canonical")
+    with pytest.raises(PermissionError, match="not allowed"):
+        write_file("notes/hello.txt", "hello", canon)
+
+
 def test_write_and_read_round_trip(tmp_path: Path):
+    _git(tmp_path, "feat/desk-test")
     write_file("notes/hello.txt", "hello", tmp_path)
     assert read_file("notes/hello.txt", tmp_path) == "hello"
 
 
-def test_delete_requires_named_path_and_yes(tmp_path: Path):
+def test_delete_uses_operator_turn_not_a_model_argument(tmp_path: Path):
+    _git(tmp_path, "feat/desk-test")
     write_file("gone.txt", "x", tmp_path)
     with pytest.raises(PermissionError):
-        delete_file("gone.txt", "delete gone.txt", tmp_path)
+        delete_file("gone.txt", tmp_path, turn="delete gone.txt")
     with pytest.raises(PermissionError):
-        delete_file("gone.txt", "yes delete the file", tmp_path)
-    assert delete_file("gone.txt", "yes, delete gone.txt", tmp_path).startswith("Deleted")
+        delete_file("gone.txt", tmp_path, turn="yes delete the file")
+    assert "user_message" not in Path("src/local_desk_main.py").read_text(encoding="utf-8")
+    assert delete_file("gone.txt", tmp_path, turn="yes, delete gone.txt").startswith("Deleted")
     assert not (tmp_path / "gone.txt").exists()
 
 
-def test_move_requires_both_paths_and_yes(tmp_path: Path):
+def test_move_uses_operator_turn(tmp_path: Path):
+    _git(tmp_path, "feat/desk-test")
     write_file("a.txt", "x", tmp_path)
     with pytest.raises(PermissionError):
-        move_file("a.txt", "b.txt", "yes move a.txt", tmp_path)
-    assert move_file("a.txt", "b.txt", "yes move a.txt to b.txt", tmp_path).startswith("Moved")
+        move_file("a.txt", "b.txt", tmp_path, turn="yes move a.txt")
+    assert move_file("a.txt", "b.txt", tmp_path, turn="yes move a.txt to b.txt").startswith("Moved")
     assert (tmp_path / "b.txt").read_text(encoding="utf-8") == "x"
 
 

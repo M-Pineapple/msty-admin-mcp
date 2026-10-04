@@ -1,12 +1,17 @@
 """Local desk worker actions.
 
 Version one can ask Cursor, read and write inside the frontier workspace,
-search Brave and Memory, and read GitHub. Delete and move refuse unless the
-user message names the path and says yes.
+and search Brave, Memory, and GitHub. Delete and move refuse unless the
+operator's own Msty turn names the path and says yes. A tool argument is
+not that turn.
+
+Writes refuse unless the workspace git branch is a scratch branch
+(`feat/`, `fix/`, `scratch/`, or `wip/`). `main`, `master`, and `canonical`
+are refused.
 
 Push, merge, mail, trading, and live database writes are not tools here.
-When they are added later, each one must refuse unless the user message
-names the action and says yes.
+When they are added later, each one must refuse unless the operator's own
+turn names the action and says yes.
 """
 
 from __future__ import annotations
@@ -22,19 +27,91 @@ from typing import Optional
 
 from src.frontier import frontier_workspace
 
-_YES = re.compile(r"\byes\b", re.IGNORECASE)
+_SCRATCH = re.compile(r"^(feat|fix|scratch|wip)/[\w.-]+$")
+_PROTECTED = {"main", "master", "trunk", "canonical", "head"}
 _GITHUB_NAME = re.compile(r"^[A-Za-z0-9_.-]+$")
 _READ_LIMIT = 100_000
 
 
-def require_yes(user_message: str, *paths: str) -> None:
-    """Refuse unless the user message names every path and says yes."""
-    text = user_message or ""
+def operator_turn_text(content: str) -> str:
+    """Plain text of one stored Msty user message."""
+    try:
+        data = json.loads(content)
+    except json.JSONDecodeError:
+        return content or ""
+    if isinstance(data, str):
+        return data
+    if isinstance(data, list):
+        parts = []
+        for block in data:
+            if isinstance(block, str):
+                parts.append(block)
+            elif isinstance(block, dict) and block.get("type") == "text":
+                parts.append(str(block.get("text") or ""))
+        return "\n".join(parts)
+    return content or ""
+
+
+def read_operator_turn() -> str:
+    """The latest user row in Studio. This is the operator's turn, not a tool argument."""
+    from src.db import connect
+
+    conn = connect(readonly=True)
+    try:
+        conn.row_factory = None
+        row = conn.execute(
+            """
+            SELECT content FROM conversationTextMessages
+            WHERE role = 'user'
+            ORDER BY createdAt DESC
+            LIMIT 1
+            """
+        ).fetchone()
+    finally:
+        conn.close()
+    if row is None:
+        raise PermissionError("Refused. No operator turn was found.")
+    text = operator_turn_text(row[0] or "")
+    if not text.strip():
+        raise PermissionError("Refused. The operator turn was empty.")
+    return text
+
+
+def workspace_branch(root: Path) -> str:
+    proc = subprocess.run(
+        ["git", "symbolic-ref", "--short", "HEAD"],
+        cwd=root,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if proc.returncode != 0:
+        detail = (proc.stderr or "").lower()
+        if "not a git repository" in detail:
+            raise PermissionError("Refused. The workspace is not a git checkout.")
+        raise PermissionError("Refused. Detached HEAD is not a scratch branch.")
+    branch = proc.stdout.strip()
+    if not branch or branch == "HEAD":
+        raise PermissionError("Refused. Detached HEAD is not a scratch branch.")
+    lowered = branch.lower()
+    if lowered in _PROTECTED or lowered.startswith("canonical/") or lowered.endswith("/canonical"):
+        raise PermissionError(f"Refused. Writing on {branch} is not allowed.")
+    if _SCRATCH.match(branch) is None:
+        raise PermissionError(f"Refused. {branch} is not a scratch branch.")
+    return branch
+
+
+_YES = re.compile(r"\byes\b", re.IGNORECASE)
+
+
+def require_yes(operator_turn: str, *paths: str) -> None:
+    """Refuse unless the operator's own turn names every path and says yes."""
+    text = operator_turn or ""
     if _YES.search(text) is None:
-        raise PermissionError("Refused. The user message must say yes.")
+        raise PermissionError("Refused. The operator turn must say yes.")
     for path in paths:
         if not path or path not in text:
-            raise PermissionError(f"Refused. The user message must name the path {path}.")
+            raise PermissionError(f"Refused. The operator turn must name the path {path}.")
 
 
 def inside_workspace(path: str, root: Optional[Path] = None) -> Path:
@@ -59,16 +136,18 @@ def read_file(path: str, root: Optional[Path] = None) -> str:
 
 
 def write_file(path: str, content: str, root: Optional[Path] = None) -> str:
-    target = inside_workspace(path, root)
+    base = (root or frontier_workspace()).resolve()
+    workspace_branch(base)
+    target = inside_workspace(path, base)
     target.parent.mkdir(parents=True, exist_ok=True)
-    if not target.parent.resolve().is_relative_to((root or frontier_workspace()).resolve()):
+    if not target.parent.resolve().is_relative_to(base):
         raise PermissionError("Refused. That path is outside the workspace.")
     target.write_text(content, encoding="utf-8")
     return f"Wrote {target.name} ({len(content)} characters)."
 
 
-def delete_file(path: str, user_message: str, root: Optional[Path] = None) -> str:
-    require_yes(user_message, path)
+def delete_file(path: str, root: Optional[Path] = None, turn: Optional[str] = None) -> str:
+    require_yes(turn if turn is not None else read_operator_turn(), path)
     target = inside_workspace(path, root)
     if not target.is_file():
         raise FileNotFoundError(f"Not a file: {path}")
@@ -76,8 +155,13 @@ def delete_file(path: str, user_message: str, root: Optional[Path] = None) -> st
     return f"Deleted {path}."
 
 
-def move_file(source: str, destination: str, user_message: str, root: Optional[Path] = None) -> str:
-    require_yes(user_message, source, destination)
+def move_file(
+    source: str,
+    destination: str,
+    root: Optional[Path] = None,
+    turn: Optional[str] = None,
+) -> str:
+    require_yes(turn if turn is not None else read_operator_turn(), source, destination)
     src = inside_workspace(source, root)
     dest = inside_workspace(destination, root)
     if not src.is_file():

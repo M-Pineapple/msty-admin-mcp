@@ -4,7 +4,7 @@
 
 ### Added
 
-- `msty-local-desk` — a second MCP process for a local-model desk. Version one tools are `ask_frontier`, workspace read and write, delete and move only when the user message names the path and says yes, Brave search, Memory Service search, and GitHub read.
+- `msty-local-desk` — a second MCP process for a local-model desk. Version one tools are `ask_frontier`, workspace read, workspace write only on a scratch branch, delete and move only when the operator's own Msty turn names the path and says yes, Brave search, Memory Service search, and GitHub read.
 - Push, merge, mail, trading, and live database writes are not in this process. Later gates must refuse unless the user message names the action and says yes.
 - The frontier process is unchanged and still exposes only `ask_frontier`.
 

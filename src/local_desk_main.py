@@ -53,7 +53,7 @@ def read_file(path: str) -> str:
 
 @mcp.tool()
 def write_file(path: str, content: str) -> str:
-    """Write a text file inside the workspace."""
+    """Write a text file inside the workspace. Refuses on main or canonical."""
     try:
         return local_desk.write_file(path, content)
     except Exception as exc:
@@ -61,19 +61,19 @@ def write_file(path: str, content: str) -> str:
 
 
 @mcp.tool()
-def delete_file(path: str, user_message: str) -> str:
-    """Delete one file. Refuses unless user_message names the path and says yes."""
+def delete_file(path: str) -> str:
+    """Delete one file. Refuses unless the operator's own turn names the path and says yes."""
     try:
-        return local_desk.delete_file(path, user_message)
+        return local_desk.delete_file(path)
     except Exception as exc:
         return _show(exc)
 
 
 @mcp.tool()
-def move_file(source: str, destination: str, user_message: str) -> str:
-    """Move one file. Refuses unless user_message names both paths and says yes."""
+def move_file(source: str, destination: str) -> str:
+    """Move one file. Refuses unless the operator's own turn names both paths and says yes."""
     try:
-        return local_desk.move_file(source, destination, user_message)
+        return local_desk.move_file(source, destination)
     except Exception as exc:
         return _show(exc)
 
