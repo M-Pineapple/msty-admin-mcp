@@ -4,6 +4,8 @@
 
 # Msty Admin MCP v6.3.0
 
+<!-- mcp-name: io.github.M-Pineapple/msty-admin-mcp -->
+
 [![Licence: MIT](https://img.shields.io/github/license/M-Pineapple/msty-admin-mcp)](LICENSE)
 [![Python](https://img.shields.io/badge/Python-3.10+-3776AB?logo=python&logoColor=white)](https://www.python.org)
 [![Stars](https://img.shields.io/github/stars/M-Pineapple/msty-admin-mcp)](https://github.com/M-Pineapple/msty-admin-mcp/stargazers)
