@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## v6.3.1 - 2026-11-30
+
+### Added
+
+- Official MCP Registry metadata. `server.json` names the server `io.github.M-Pineapple/msty-admin-mcp`, and the README carries a hidden `mcp-name` marker so this PyPI release can be published to the registry.
+
 ## v6.3.0 - 2026-11-13
 
 Msty Studio 3.0 support. Studio 2.4 to 2.9.x and 3.0.x are supported. Studio 3.1 and later are refused until their storage is checked.
