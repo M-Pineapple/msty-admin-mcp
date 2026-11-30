@@ -1,0 +1,79 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.M-Pineapple/msty-admin-mcp",
+  "title": "Msty Admin MCP",
+  "description": "Administers Msty Studio Desktop, with tools for models, config, insights and handoff.",
+  "repository": {
+    "url": "https://github.com/M-Pineapple/msty-admin-mcp",
+    "source": "github"
+  },
+  "version": "6.3.0",
+  "packages": [
+    {
+      "registryType": "pypi",
+      "identifier": "msty-admin-mcp",
+      "version": "6.3.0",
+      "transport": {
+        "type": "stdio"
+      },
+      "environmentVariables": [
+        {
+          "name": "MSTY_HOST",
+          "description": "Msty installation host. Defaults to 127.0.0.1.",
+          "isRequired": false,
+          "isSecret": false,
+          "format": "string"
+        },
+        {
+          "name": "MSTY_AI_PORT",
+          "description": "Local AI (Ollama) port. Defaults to 11964.",
+          "isRequired": false,
+          "isSecret": false,
+          "format": "string"
+        },
+        {
+          "name": "MSTY_MLX_PORT",
+          "description": "MLX service port. Defaults to 11973.",
+          "isRequired": false,
+          "isSecret": false,
+          "format": "string"
+        },
+        {
+          "name": "MSTY_LLAMACPP_PORT",
+          "description": "LLaMA.cpp service port. Defaults to 11454.",
+          "isRequired": false,
+          "isSecret": false,
+          "format": "string"
+        },
+        {
+          "name": "MSTY_VIBE_PORT",
+          "description": "Vibe CLI Proxy port. Defaults to 8317.",
+          "isRequired": false,
+          "isSecret": false,
+          "format": "string"
+        },
+        {
+          "name": "MSTY_NEXUS_PORT",
+          "description": "Msty Nexus gateway port. Defaults to 11434.",
+          "isRequired": false,
+          "isSecret": false,
+          "format": "string"
+        },
+        {
+          "name": "MSTY_TIMEOUT",
+          "description": "Service timeout in seconds. Defaults to 10.",
+          "isRequired": false,
+          "isSecret": false,
+          "format": "string"
+        },
+        {
+          "name": "ANTHROPIC_API_KEY",
+          "description": "API key for the Bloom judge model. Needed only for Phase 6 Bloom tools.",
+          "isRequired": false,
+          "isSecret": true,
+          "format": "string"
+        }
+      ]
+    }
+  ]
+}
