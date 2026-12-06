@@ -6,10 +6,15 @@
 
 <!-- mcp-name: io.github.M-Pineapple/msty-admin-mcp -->
 
-[![Licence: MIT](https://img.shields.io/github/license/M-Pineapple/msty-admin-mcp)](LICENSE)
-[![Python](https://img.shields.io/badge/Python-3.10+-3776AB?logo=python&logoColor=white)](https://www.python.org)
-[![Stars](https://img.shields.io/github/stars/M-Pineapple/msty-admin-mcp)](https://github.com/M-Pineapple/msty-admin-mcp/stargazers)
+[![PyPI version](https://img.shields.io/pypi/v/msty-admin-mcp)](https://pypi.org/project/msty-admin-mcp/)
+[![Downloads](https://static.pepy.tech/badge/msty-admin-mcp)](https://pepy.tech/project/msty-admin-mcp)
+[![MCP Registry](https://img.shields.io/badge/MCP_Registry-listed-blue)](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.M-Pineapple%2Fmsty-admin-mcp/versions/latest)
 [![M-Pineapple/msty-admin-mcp MCP server](https://glama.ai/mcp/servers/M-Pineapple/msty-admin-mcp/badges/score.svg)](https://glama.ai/mcp/servers/M-Pineapple/msty-admin-mcp)
+[![CI](https://img.shields.io/github/actions/workflow/status/M-Pineapple/msty-admin-mcp/ci.yml?label=CI)](https://github.com/M-Pineapple/msty-admin-mcp/actions/workflows/ci.yml)
+[![Python](https://img.shields.io/badge/Python-3.10+-3776AB?logo=python&logoColor=white)](https://www.python.org)
+[![Licence: MIT](https://img.shields.io/github/license/M-Pineapple/msty-admin-mcp)](LICENSE)
+[![Stars](https://img.shields.io/github/stars/M-Pineapple/msty-admin-mcp)](https://github.com/M-Pineapple/msty-admin-mcp/stargazers)
+[![Ask DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/M-Pineapple/msty-admin-mcp)
 
 </div>
 
