@@ -53,12 +53,12 @@ def test_dependency_floors_exclude_known_vulnerable_versions():
     deps = data["dependencies"] + [d for ds in data.get("optional-dependencies", {}).values() for d in ds]
     mcp = [d for d in deps if d.replace(" ", "").startswith("mcp>")]
     star = [d for d in deps if d.replace(" ", "").startswith("starlette")]
-    assert mcp and _floor(mcp[0]) >= (1, 27, 2), mcp
+    assert mcp and _floor(mcp[0]) >= (1, 30, 0), mcp
     assert all(_floor(s) >= (1, 3, 1) for s in star), star
     req = (ROOT / "requirements.txt").read_text()
     for line in req.splitlines():
         if line.replace(" ", "").startswith("mcp>"):
-            assert _floor(line) >= (1, 27, 2), line
+            assert _floor(line) >= (1, 30, 0), line
 
 
 def test_readme_has_no_third_party_badge_host():
@@ -91,3 +91,17 @@ def test_dockerfile_is_slim_python_312():
     dockerignore = (ROOT / ".dockerignore").read_text(encoding="utf-8")
     for name in (".scratch", ".venv", "dist", ".pytest_cache"):
         assert name in dockerignore
+
+
+def test_publish_workflow_uses_oidc_and_pinned_actions():
+    import re
+
+    wf = (ROOT / ".github" / "workflows" / "publish.yml").read_text(encoding="utf-8")
+    assert "id-token: write" in wf
+    assert "contents: read" in wf
+    uses_lines = [line.strip() for line in wf.splitlines() if line.strip().startswith("uses:")]
+    assert uses_lines, "publish.yml must pin GitHub Actions"
+    for line in uses_lines:
+        assert re.search(r"@[0-9a-f]{40}\b", line), f"Unpinned action in publish.yml: {line}"
+    assert "pypa/gh-action-pypi-publish@" in wf
+    assert "mcp-publisher login github-oidc" in wf

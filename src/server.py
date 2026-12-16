@@ -1,5 +1,5 @@
 """
-Msty Admin MCP Server v6.3.1
+Msty Admin MCP Server v6.3.2
 ============================
 
 Administer Msty Studio Desktop 2.9+ with real path/DB detection, entity inventory,
@@ -314,9 +314,10 @@ def list_configured_tools(
 @mcp.tool(
     **ann("Get model providers", read_only=True),
     description=(
-        "List local inference backends and Studio-configured remote providers, with keys redacted. "
+        "List local inference backends, Studio-configured remote providers, and per-model configs "
+        "(including Studio 3.0.1+ thinking settings), with keys redacted. "
         "Use list_models when you only need model names. Use get_status with scope=services for port health only. "
-        "Read-only. Returns JSON with services, local_models and remote_providers."
+        "Read-only. Returns JSON with services, local_models, remote_providers, and model_configs."
     ),
 )
 def get_model_providers() -> str:
@@ -328,12 +329,14 @@ def get_model_providers() -> str:
         "vibe": list_models_from_port(ports["vibe"]),
     }
     providers = inventory.list_entities("providers", limit=100)
+    model_configs = inventory.list_entities("model_configs", limit=200)
     return _storage_json(
         {
             "services": service_status_map(),
             "local_models": local_models,
             "remote_providers": providers.get("items", []),
             "database_providers": providers.get("items", []),
+            "model_configs": model_configs.get("items", []),
         }
     )
 

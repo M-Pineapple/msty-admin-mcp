@@ -2,7 +2,7 @@
 # Phase 1: Foundational Tools
 
 # Core MCP framework
-mcp>=1.27.2,<2
+mcp>=1.30.0,<2
 
 # System monitoring
 psutil>=5.9.0

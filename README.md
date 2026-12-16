@@ -2,7 +2,7 @@
 
 <img src="assets/logo.svg" alt="Msty Admin MCP logo" width="240"/>
 
-# Msty Admin MCP v6.3.1
+# Msty Admin MCP v6.3.2
 
 <!-- mcp-name: io.github.M-Pineapple/msty-admin-mcp -->
 
@@ -426,7 +426,7 @@ The admin server still has the Studio inventory tools. Add the Frontier server a
 - `read_msty_database`: `stats` / `tables` / read-only SQL
   - In read-only SQL, credential columns (key, token, secret, password, auth and header names, URL, config/JSON and command-line columns) always read as NULL. Secrets typed into arbitrary free-text columns, such as a chat message or a note, are out of scope for this tool.
 - `list_configured_tools`: Toolbox MCP tools, each with a `connection` summary (transport, auth type, OAuth mode, URL host, header and env names). No secret value is returned. OAuth tokens sit in Studio's encrypted secrets store, not the workspace database, so OAuth status reads as `not_stored_in_workspace`
-- `get_model_providers`: services and Studio providers (keys redacted)
+- `get_model_providers`: services, Studio providers, and per-model configs including Studio 3.0.1+ thinking settings (keys redacted)
   - Header and environment lists stored as name and value pairs show the name and hide the value when the name looks like a credential, for example `Authorization` or `X-Api-Key`.
 - `get_status`: MCP, install and local service health. `scope` is `all`, `server`, `install` or `services`
 
@@ -519,7 +519,7 @@ v6 ships unit tests for path resolution, read-only SQL guards, redaction, invent
 
 ## Licence
 
-MIT Licence. See the LICENSE file.
+MIT Licence. See the LICENSE file. Provided "as is", without warranty or support obligation. Report security issues privately via [SECURITY.md](SECURITY.md).
 
 ## Contributing
 

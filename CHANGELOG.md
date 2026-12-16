@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+## v6.3.2 - 2026-12-16
+
+### Added
+
+- Verified Msty Studio 3.0.1 and 3.0.2 compatibility against a real macOS Studio 3.0.2 installation (`languageModelsProviders` and `languageModelConfigs` schemas verified, closes #24).
+- `get_model_providers` now returns `model_configs` from Studio's `languageModelConfigs` table (exposing per-model parameter and thinking settings, including DeepSeek thinking effort overrides, with credentials redacted) and adds `model_configs` to `ENTITY_CATALOG`.
+- Added `SECURITY.md` with private vulnerability reporting instructions and data-handling rules, plus a standard no-warranty note in `README.md`.
+- Added `.github/workflows/publish.yml` for automated PyPI Trusted Publishing (GitHub Actions OIDC) and Official MCP Registry updates on `v*` tags.
+
+### Changed
+
+- Raised the `mcp` dependency floor from `mcp>=1.27.2,<2` to `mcp>=1.30.0,<2` in `pyproject.toml` and `requirements.txt` to exclude upstream advisories.
+
 ## v6.3.1 - 2026-11-30
 
 ### Added

@@ -174,6 +174,17 @@ ENTITY_CATALOG: Dict[str, Dict[str, Any]] = {
         ],
         "order_by": "createdAt DESC",
     },
+    "model_configs": {
+        "table": "languageModelConfigs",
+        "columns": [
+            "id",
+            "providerId",
+            "modelId",
+            "value",
+            "extras",
+        ],
+        "order_by": "providerId ASC",
+    },
     "conversations": {
         "table": "conversationTexts",
         "columns": [
