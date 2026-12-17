@@ -227,7 +227,7 @@ If you already have Python 3.10+ as `python3`, `python3 -m venv .venv` is enough
 
 If `pip install msty-admin-mcp` cannot find the package, install the release straight from GitHub:
 ```bash
-pip install "msty-admin-mcp @ git+https://github.com/M-Pineapple/msty-admin-mcp@v6.3.1"
+pip install "msty-admin-mcp @ git+https://github.com/M-Pineapple/msty-admin-mcp@v6.3.2"
 ```
 
 ### With HTTP Transport
@@ -245,7 +245,7 @@ pip install -e ".[test]"
 pytest tests/ -v
 ```
 
-This server targets the 1.x MCP Python SDK (`mcp>=1.0.0,<2`).
+This server targets the 1.x MCP Python SDK (`mcp>=1.30.0,<2`).
 
 ### Claude Desktop and Cursor
 

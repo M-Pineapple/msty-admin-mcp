@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Tests for Msty Admin MCP Server v6.3.1
+Tests for Msty Admin MCP Server v6.3.2
 
 Run with: pytest tests/ -v
 """

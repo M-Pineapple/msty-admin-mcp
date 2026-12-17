@@ -25,7 +25,7 @@ from typing import Annotated, Any, Dict, List, Optional
 try:
     from mcp.server.fastmcp import FastMCP
 except ImportError:
-    print("Error: MCP SDK not installed. Install with: pip install 'mcp>=1.0.0,<2'")
+    print("Error: MCP SDK not installed. Install with: pip install 'mcp>=1.30.0,<2'")
     sys.exit(1)
 
 from src import analytics, db, inventory, nexus, studio_storage

@@ -97,11 +97,23 @@ def test_publish_workflow_uses_oidc_and_pinned_actions():
     import re
 
     wf = (ROOT / ".github" / "workflows" / "publish.yml").read_text(encoding="utf-8")
-    assert "id-token: write" in wf
-    assert "contents: read" in wf
-    uses_lines = [line.strip() for line in wf.splitlines() if line.strip().startswith("uses:")]
+    non_comment_lines = [line for line in wf.splitlines() if not line.lstrip().startswith("#")]
+    code_only = "\n".join(non_comment_lines)
+    before_jobs, after_jobs = code_only.split("\njobs:\n", 1)
+    assert "id-token: write" not in before_jobs, "id-token: write must be isolated to publish jobs, not workflow-wide"
+    assert "contents: read" in before_jobs
+    build_job = after_jobs.split("\n  publish-pypi:\n", 1)[0]
+    assert "id-token: write" not in build_job, "build-and-test job must not hold id-token: write"
+    assert "id-token: write" in after_jobs
+    uses_lines = [line.strip() for line in non_comment_lines if line.strip().startswith("uses:")]
     assert uses_lines, "publish.yml must pin GitHub Actions"
     for line in uses_lines:
         assert re.search(r"@[0-9a-f]{40}\b", line), f"Unpinned action in publish.yml: {line}"
-    assert "pypa/gh-action-pypi-publish@" in wf
-    assert "mcp-publisher login github-oidc" in wf
+    assert "pypa/gh-action-pypi-publish@" in code_only
+    assert "mcp-publisher login github-oidc" in code_only
+
+
+def test_readme_github_install_matches_package_version():
+    version = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]["version"]
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    assert f"M-Pineapple/msty-admin-mcp@v{version}" in readme
