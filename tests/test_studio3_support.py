@@ -751,3 +751,54 @@ class TestWritePathProbes:
         assert _write(tmp_path, pack=pack)["wrote"] is False
         for table in ("personas", "personaVersions", "promptsLibraryPrompts", "promptsVersions"):
             assert _count(home, table) == 0, table
+
+
+class TestStudio301ModelConfigs:
+    """Studio 3.0.1+ DeepSeek thinking settings and per-model configs in get_model_providers."""
+
+    def test_get_model_providers_surfaces_deepseek_thinking_and_redacts_secrets(self, studio):
+        data, _ = studio(version="3.0.2")
+        provider_row = {
+            "id": "prov-deepseek-1",
+            "name": "DeepSeek",
+            "providerId": "deepseek",
+            "credentials": json.dumps({"apiKey": FIXTURE_SECRET + "sk-deepseek-fake-99999"}),
+            "models": json.dumps(
+                [
+                    {
+                        "id": "deepseek-reasoner",
+                        "metadata": {"supportedReasoningEfforts": ["low", "high", "max"]},
+                    }
+                ]
+            ),
+            "extras": json.dumps({"inferenceEndpoint": "https://api.deepseek.com"}),
+            "createdAt": "2026-12-16 10:00:00",
+        }
+        config_row = {
+            "id": "cfg-deepseek-1",
+            "providerId": "prov-deepseek-1",
+            "modelId": "deepseek-reasoner",
+            "value": json.dumps(
+                {
+                    "thinkingConfig": {"thinkingEffort": "deep-thinking", "thinkingDisplay": "summarized"},
+                    "temperature": 0.6,
+                }
+            ),
+            "extras": json.dumps({"headers": [{"name": "Authorization", "value": "Bearer " + FIXTURE_SECRET + "tok"}]}),
+        }
+        make_db(
+            native(data),
+            extra_rows={
+                "languageModelsProviders": [provider_row],
+                "languageModelConfigs": [config_row],
+            },
+        )
+        out = json.loads(_call("get_model_providers", {}))
+        assert "error" not in out
+        assert len(out["remote_providers"]) == 1
+        assert "supportedReasoningEfforts" in str(out["remote_providers"][0]["models"])
+        assert len(out["model_configs"]) == 1
+        cfg = out["model_configs"][0]
+        assert cfg["modelId"] == "deepseek-reasoner"
+        assert "deep-thinking" in str(cfg["value"])
+        assert FIXTURE_SECRET not in json.dumps(out)
