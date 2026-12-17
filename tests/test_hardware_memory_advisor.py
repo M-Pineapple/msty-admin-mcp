@@ -40,17 +40,40 @@ class TestMacOSMemoryParsers:
         assert parsed["wired_gb"] == 3.0
         # 131072 * 16384 = 2.0 GiB
         assert parsed["compressed_gb"] == 2.0
-        # (65536 + 8192 + 196608 + 4096) * 16384 = 4.1875 GiB -> 4.2
-        assert parsed["reclaimable_gb"] == 4.2
+        # (65536 + 8192 + 196608) * 16384 = 4.125 GiB -> 4.1 (no double-counting purgeable)
+        assert parsed["reclaimable_gb"] == 4.1
 
-    def test_parse_swap_usage_units(self):
+    def test_parse_vm_stat_4kb_intel_and_partial_output(self):
+        intel_vm = (
+            "Mach Virtual Memory Statistics: (page size of 4096 bytes)\n"
+            "Pages free: 262144.\n"
+            "Pages inactive: 262144.\n"
+        )
+        parsed = hw._parse_vm_stat(intel_vm)
+        assert parsed["free_gb"] == 1.0
+        assert parsed["inactive_gb"] == 1.0
+        assert parsed["reclaimable_gb"] == 2.0
+        assert "wired_gb" not in parsed
+        assert "compressed_gb" not in parsed
+        assert hw._parse_vm_stat("unrelated header: 123\n") == {}
+
+    def test_parse_swap_usage_units_locales_and_malformed(self):
         assert (
             hw._parse_swap_usage(
                 "total = 11264.00M  used = 9812.06M  free = 1451.94M  (encrypted)"
             )
             == 9.6
         )
+        # Non-English macOS locale (fr_FR / de_DE comma decimals)
+        assert (
+            hw._parse_swap_usage(
+                "total = 10240,00M  used = 8811,12M  free = 1428,88M  (encrypted)"
+            )
+            == 8.6
+        )
         assert hw._parse_swap_usage("total = 4.00G  used = 1.50G  free = 2.50G") == 1.5
+        assert hw._parse_swap_usage("used = 1.2.3M") is None
+        assert hw._parse_swap_usage("used = .M") is None
         assert hw._parse_swap_usage("") is None
 
     def test_parse_memory_pressure_free_percent(self):
@@ -67,6 +90,9 @@ class TestMacOSMemoryParsers:
         assert hw._classify_memory_pressure(16.0, 3.2, swap_used_gb=8.0, free_percent=40) == "critical"
         assert hw._classify_memory_pressure(16.0, 8.0, swap_used_gb=0.0, free_percent=12) == "critical"
         assert hw._classify_memory_pressure(16.0, 1.5, swap_used_gb=0.0) == "critical"
+        assert hw._classify_memory_pressure(None, 0.0, swap_used_gb=0.0) == "critical"
+        assert hw._classify_memory_pressure(0.0, 0.0, swap_used_gb=0.0) == "critical"
+        assert hw._classify_memory_pressure(None, 8.0, swap_used_gb=0.0) == "unknown"
         assert hw._classify_memory_pressure(16.0, None, swap_used_gb=None) == "unknown"
 
 
@@ -121,11 +147,36 @@ class TestMockedLiveDetection:
         )
         monkeypatch.setattr(hw, "_sysctl", lambda _name: "")
         live = hw._detect_live_memory_macos(16.0)
-        assert live["available_ram_gb"] == 4.2
-        assert live["used_ram_gb"] == 11.8
+        assert live["available_ram_gb"] == 4.1
+        assert live["used_ram_gb"] == 11.9
         assert live["wired_ram_gb"] == 3.0
         assert live["compressed_ram_gb"] == 2.0
         assert live["memory_pressure"] == "warn"
+
+    def test_partial_vm_stat_preserves_psutil_wired_gb(self, monkeypatch):
+        fake_psutil = SimpleNamespace(
+            virtual_memory=lambda: SimpleNamespace(
+                total=36 * (1024 ** 3),
+                available=20 * (1024 ** 3),
+                used=16 * (1024 ** 3),
+                wired=5 * (1024 ** 3),
+            ),
+            swap_memory=lambda: SimpleNamespace(used=0),
+        )
+        monkeypatch.setattr(hw, "psutil", fake_psutil)
+        monkeypatch.setattr(
+            hw,
+            "_run",
+            lambda argv, timeout=8.0: (
+                "Mach Virtual Memory Statistics: (page size of 16384 bytes)\nPages free: 65536.\n"
+                if "vm_stat" in argv[0]
+                else ""
+            ),
+        )
+        monkeypatch.setattr(hw, "_sysctl", lambda _name: "")
+        live = hw._detect_live_memory_macos(36.0)
+        assert live["wired_ram_gb"] == 5.0
+        assert live["compressed_ram_gb"] is None
 
     def test_detect_live_memory_psutil_linux_fallback(self, monkeypatch):
         fake_psutil = SimpleNamespace(
@@ -234,3 +285,33 @@ class TestHeadroomBudgetAndQuantisationAdvisor:
         assert data["hardware"]["memory_pressure"] == "normal"
         assert data["quantisation"]["recommended_format"] == "mlx"
         assert set(data["quantisation"]["kv_cache_gb"].keys()) == {"4k", "8k", "16k", "32k"}
+
+    def test_quantisation_fits_and_safe_max_context_stay_consistent_at_boundaries(self):
+        apple = {"ram_gb": 16.0, "unified_memory": True, "apple_silicon": True}
+        # llama3.2:3b: 4-bit MLX weights = 1.9, kv_8k = 0.48 -> exact total = 2.38
+        q = advise_quantisation("llama3.2:3b", 2.38, apple)
+        assert q["fits_with_8k_kv"] is True
+        assert q["safe_max_context"] == "8k"
+
+        q_under = advise_quantisation("llama3.2:3b", 2.37, apple)
+        assert q_under["fits_with_8k_kv"] is False
+        assert q_under["safe_max_context"] == "4k"
+
+    def test_insights_model_downgraded_when_live_headroom_constrained(self):
+        stressed = {
+            "chip": "Apple M3 Pro",
+            "ram_gb": 36.0,
+            "available_ram_gb": 6.0,
+            "memory_pressure": "critical",
+            "unified_memory": True,
+            "apple_silicon": True,
+        }
+        # 14B (~9.0 GB) fits static 21.6 GB, but exceeds live 3.3 GB budget.
+        rec = recommend(
+            stressed,
+            use_case="coding",
+            insights_models=[{"model_id": "qwen2.5:14b", "calls": 50}],
+        )
+        assert rec["recommendation"] != "qwen2.5:14b"
+        assert rec["q4_gb"] <= 3.3
+        assert "qwen2.5:14b" in rec["reason"]

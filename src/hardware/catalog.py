@@ -130,6 +130,10 @@ _KV_GB_PER_1K = (
 )
 
 
+def _is_number(value: Any) -> bool:
+    return isinstance(value, (int, float)) and not isinstance(value, bool)
+
+
 def static_memory_budget_gb(profile: Dict[str, Any]) -> float:
     """Theoretical safe load from total capacity alone.
 
@@ -137,12 +141,13 @@ def static_memory_budget_gb(profile: Dict[str, Any]) -> float:
     Discrete VRAM: about 85% of reported VRAM.
     Other systems: about 50% of system RAM.
     """
-    ram = float(profile.get("ram_gb") or 0)
+    raw_ram = profile.get("ram_gb")
+    ram = float(raw_ram) if _is_number(raw_ram) else 0.0
     vram = profile.get("vram_gb")
     unified = bool(profile.get("unified_memory"))
     if unified and ram > 0:
         return round(ram * 0.60, 1)
-    if isinstance(vram, (int, float)) and vram > 0:
+    if _is_number(vram) and vram > 0:
         return round(float(vram) * 0.85, 1)
     if ram > 0:
         return round(ram * 0.50, 1)
@@ -159,11 +164,11 @@ def live_memory_budget_gb(profile: Dict[str, Any]) -> float:
     static_budget = static_memory_budget_gb(profile)
     unified = bool(profile.get("unified_memory"))
     vram = profile.get("vram_gb")
-    if not unified and isinstance(vram, (int, float)) and vram > 0:
+    if not unified and _is_number(vram) and vram > 0:
         return static_budget
 
     avail = profile.get("available_ram_gb")
-    if not isinstance(avail, (int, float)):
+    if not _is_number(avail):
         return static_budget
     if avail <= 0:
         return 0.0
@@ -223,6 +228,8 @@ def advise_quantisation(
     """Recommend MLX or GGUF quantisation tier plus estimated KV-cache footprint."""
     q4_gb = estimate_q4_gb(model_id) or 2.0
     params_b = estimate_params_b(model_id)
+    if params_b is None:
+        params_b = round(q4_gb / 0.6, 1)
     kv_4k = estimate_kv_cache_gb(params_b, 4096)
     kv_8k = estimate_kv_cache_gb(params_b, 8192)
     kv_16k = estimate_kv_cache_gb(params_b, 16384)
@@ -235,14 +242,14 @@ def advise_quantisation(
     evaluated: List[Dict[str, Any]] = []
     for tier_name, fmt, mult in (*primary_tiers, *secondary_tiers):
         weights = round(q4_gb * mult, 1)
-        total_8k = round(weights + kv_8k, 1)
+        exact_total_8k = weights + kv_8k
         evaluated.append(
             {
                 "tier": tier_name,
                 "format": fmt,
                 "weights_gb": weights,
-                "total_8k_gb": total_8k,
-                "fits": total_8k <= budget_gb,
+                "total_8k_gb": round(exact_total_8k, 1),
+                "fits": exact_total_8k <= budget_gb,
             }
         )
 
@@ -263,17 +270,33 @@ def advise_quantisation(
         safe_max_context = "4k (tight)"
 
     pressure = str(profile.get("memory_pressure") or "unknown").lower()
+    is_discrete = (
+        not bool(profile.get("unified_memory"))
+        and _is_number(profile.get("vram_gb"))
+        and float(profile["vram_gb"]) > 0
+    )
+    budget_label = (
+        "VRAM budget"
+        if is_discrete
+        else ("live budget" if _is_number(profile.get("available_ram_gb")) else "memory budget")
+    )
     if chosen["fits"]:
         note = (
             f"Use {chosen['tier']} (~{weights_gb:.1f} GB weights + ~{kv_8k:.2f} GB "
             f"KV cache at 8K context = ~{chosen['total_8k_gb']:.1f} GB total; "
-            f"safe up to {safe_max_context} context within {budget_gb:.1f} GB budget)."
+            f"safe up to {safe_max_context} context within {budget_gb:.1f} GB {budget_label})."
+        )
+    elif safe_max_context == "4k":
+        note = (
+            f"Headroom is tight ({budget_gb:.1f} GB {budget_label}): {chosen['tier']} "
+            f"needs ~{chosen['total_8k_gb']:.1f} GB at 8K context, but fits at 4K context "
+            f"(~{round(weights_gb + kv_4k, 1):.1f} GB). Cap context to 4K or close memory-heavy apps."
         )
     else:
         note = (
-            f"Headroom is tight ({budget_gb:.1f} GB live budget): {chosen['tier']} "
-            f"needs ~{chosen['total_8k_gb']:.1f} GB at 8K context. Close memory-heavy "
-            f"apps or cap context to 4K to avoid swap thrashing."
+            f"Headroom is tight ({budget_gb:.1f} GB {budget_label}): {chosen['tier']} "
+            f"needs ~{chosen['total_8k_gb']:.1f} GB at 8K context (and ~{round(weights_gb + kv_4k, 1):.1f} GB "
+            f"even at 4K). Close memory-heavy apps or pick a smaller model to avoid swap thrashing."
         )
     if apple_silicon and pressure in {"warn", "critical"}:
         note += f" Unified memory pressure is currently {pressure}."
