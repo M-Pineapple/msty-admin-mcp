@@ -1,5 +1,5 @@
 """
-Msty Admin MCP Server v6.3.2
+Msty Admin MCP Server v6.4.0
 ============================
 
 Administer Msty Studio Desktop 2.9+ with real path/DB detection, entity inventory,

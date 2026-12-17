@@ -2,7 +2,7 @@
 
 <img src="assets/logo.svg" alt="Msty Admin MCP logo" width="240"/>
 
-# Msty Admin MCP v6.3.2
+# Msty Admin MCP v6.4.0
 
 <!-- mcp-name: io.github.M-Pineapple/msty-admin-mcp -->
 
@@ -227,7 +227,7 @@ If you already have Python 3.10+ as `python3`, `python3 -m venv .venv` is enough
 
 If `pip install msty-admin-mcp` cannot find the package, install the release straight from GitHub:
 ```bash
-pip install "msty-admin-mcp @ git+https://github.com/M-Pineapple/msty-admin-mcp@v6.3.2"
+pip install "msty-admin-mcp @ git+https://github.com/M-Pineapple/msty-admin-mcp@v6.4.0"
 ```
 
 ### With HTTP Transport

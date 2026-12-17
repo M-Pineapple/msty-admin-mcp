@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## v6.4.0 - 2026-12-17
+
+### Added
+
+- Live memory-pressure telemetry on `get_hardware_profile` (`available_ram_gb`, `used_ram_gb`, `wired_ram_gb`, `compressed_ram_gb`, `swap_used_gb`, `memory_pressure`, `memory_pressure_free_percent`) via macOS `psutil`, `vm_stat`, `sysctl vm.swapusage` (locale-safe for comma decimals), and `memory_pressure -Q`, with `psutil` fallback on Linux and Windows (#31, #32).
+- Live headroom clamping (`live_memory_budget_gb`) and MLX/GGUF quantisation + 4K/8K/16K/32K KV-cache advisor (`advise_quantisation`) in `recommend_model`, preventing swap thrashing on Apple Silicon unified memory while keeping static profiles and discrete VRAM backwards-compatible.
+
 ## v6.3.2 - 2026-12-16
 
 ### Added
