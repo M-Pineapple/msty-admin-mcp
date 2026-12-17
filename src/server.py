@@ -701,8 +701,9 @@ def chat_with_model(
 @mcp.tool(
     **ann("Get hardware profile", read_only=True),
     description=(
-        "Read chip, CPU cores, RAM, GPU/VRAM and Apple Silicon generation for model sizing. "
-        "Use recommend_model to turn this into a model pick. Read-only. Returns JSON hardware fields."
+        "Read chip, CPU cores, total and live available RAM, wired/compressed pages, swap, "
+        "memory pressure, GPU/VRAM and Apple Silicon generation for model sizing. "
+        "Use recommend_model to turn this into a model and quantisation pick. Read-only. Returns JSON hardware fields."
     ),
 )
 def get_hardware_profile() -> str:
@@ -712,9 +713,10 @@ def get_hardware_profile() -> str:
 @mcp.tool(
     **ann("Recommend model", read_only=True),
     description=(
-        "Recommend a local model from hardware fit, then 30-day Studio usage when it still fits. "
+        "Recommend a local model and MLX/GGUF quantisation tier (with KV-cache estimates) from "
+        "hardware capacity, live memory pressure, and 30-day Studio usage when it still fits. "
         "Use get_hardware_profile for the raw numbers. Use install_model to pull the pick. "
-        "Read-only. Returns JSON with the recommendation and a hardware summary."
+        "Read-only. Returns JSON with the recommendation, quantisation advice, and a hardware summary."
     ),
 )
 def recommend_model(
@@ -740,6 +742,11 @@ def recommend_model(
     result["hardware"] = {
         "chip": profile.get("chip"),
         "ram_gb": profile.get("ram_gb"),
+        "available_ram_gb": profile.get("available_ram_gb"),
+        "wired_ram_gb": profile.get("wired_ram_gb"),
+        "compressed_ram_gb": profile.get("compressed_ram_gb"),
+        "swap_used_gb": profile.get("swap_used_gb"),
+        "memory_pressure": profile.get("memory_pressure"),
         "unified_memory": profile.get("unified_memory"),
         "apple_generation": profile.get("apple_generation"),
         "memory_kind": profile.get("memory_kind"),
