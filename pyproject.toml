@@ -33,6 +33,7 @@ test = [
 [project.scripts]
 msty-admin-mcp = "src.server:main"
 msty-frontier = "src.frontier_main:main"
+msty-local-desk = "src.local_desk_main:main"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src"]

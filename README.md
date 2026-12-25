@@ -417,6 +417,24 @@ The admin server still has the Studio inventory tools. Add the Frontier server a
 - `identify_handoff_triggers` scores past speed and latency. `escalate_if_needed` is the tool that actually sends the question.
 - Grok and Claude sessions are stored in `~/.msty-admin/frontier-grok-session.json` and `frontier-claude-session.json` (mode `0600`).
 
+### Local desk worker
+
+A second process, `msty-local-desk` or `python -m src.local_desk_main`, is for a stronger local model. Do not point it at the full admin server, and do not put it on a toolset that also contains GitHub, Brave, or Memory as their own servers. Those servers include write tools. This process exposes read and a narrow write gate instead.
+
+Version one tools:
+
+- `ask_frontier`
+- `read_file` and `write_file` inside `MSTY_FRONTIER_WORKSPACE`
+- `delete_file` and `move_file` read the user turn for the chat that invoked the tool. They refuse when that chat id is unknown, and they refuse unless that turn names the path and says yes. They also refuse unless the workspace branch is a scratch branch.
+- `write_file` refuses unless the workspace git branch is a scratch branch (`feat/`, `fix/`, `scratch/`, or `wip/`). `main`, `master`, and `canonical` are refused.
+- `brave_search` (`BRAVE_API_KEY`)
+- `memory_search` (`MSTY_MEMORY_COMMAND`, the Memory Service executable)
+- `github_read` for a file or an issue (`GITHUB_PERSONAL_ACCESS_TOKEN`)
+
+Push, merge, sending mail, trading tools, and live database writes are not in version one.
+
+Give this server its own Msty toolset. While the resident model cannot be trusted to ignore extra tools, do not select that toolset on the small-model chat. The frontier-only toolset stays the one for that chat.
+
 ---
 
 ## Tools summary (54 in total)
