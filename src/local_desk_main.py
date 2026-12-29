@@ -10,6 +10,7 @@ from mcp.server.fastmcp import FastMCP
 
 from src.frontier import ask_cursor_agent
 from src import local_desk
+from src.version import __version__ as SERVER_VERSION
 
 
 def _show(exc: Exception) -> str:
@@ -19,7 +20,8 @@ def _show(exc: Exception) -> str:
     return f"Refused. {text}"
 
 
-mcp = FastMCP("msty-local-desk", "v6.1.0")
+mcp = FastMCP("msty-local-desk", f"v{SERVER_VERSION}")
+mcp._mcp_server.version = SERVER_VERSION
 
 WORKER_TOOLS = (
     "ask_frontier",
