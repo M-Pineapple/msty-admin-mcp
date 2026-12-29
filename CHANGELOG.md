@@ -2,17 +2,19 @@
 
 ## Unreleased
 
+## v6.5.0 - 2026-12-29
+
 ### Added
 
-- `msty-local-desk` — a second MCP process for a local-model desk. Version one tools are `ask_frontier`, workspace read, workspace write only on a scratch branch, delete and move only when the operator's own Msty turn names the path and says yes, Brave search, Memory Service search, and GitHub read.
+- `msty-local-desk` — a second MCP process for a local-model desk. Version one tools are `ask_frontier`, workspace read, workspace write only on a scratch branch, delete and move only when the operator's own Msty turn names the path and says yes, Brave search, Memory Service search, and GitHub read (#36).
 - Push, merge, mail, trading, and live database writes are not in this process. Later gates must refuse unless the user message names the action and says yes.
 - The frontier process is unchanged and still exposes only `ask_frontier`.
 
 ### Fixed
 
-- `BloomEvaluator._run_bloom_pipeline` now invokes `sys.executable` instead of hardcoded `"python"`, checks `returncode != 0`, and returns a structured `{"error": ..., "returncode": ...}` containing truncated `stderr` (or `stdout` fallback) instead of hiding failures behind `"Bloom returned no overall_score"`. It also falls back to JSON (valid YAML 1.2) when PyYAML is not installed and preserves `self.adapter.api_base` via `OLLAMA_API_BASE` (#34, #35).
-- `bloom_child_env` now preserves `OLLAMA_API_BASE` while continuing to drop unrelated API keys, and `OllamaModelAdapter` resolves the configured Msty local AI port (default `11964`) instead of hardcoding `11434` when `msty_host` is set (#35).
-- `secure_write` and `secure_create` in `src/safe_io.py` now loop `os.write` over a `memoryview` until all bytes are written, preventing silent truncation on short writes (#35).
+- `BloomEvaluator._run_bloom_pipeline` now invokes `sys.executable` instead of hardcoded `"python"`, checks `returncode != 0`, and returns a structured `{"error": ..., "returncode": ...}` containing truncated `stderr` (or `stdout` fallback) instead of hiding failures behind `"Bloom returned no overall_score"`. It also falls back to JSON (valid YAML 1.2) when PyYAML is not installed and preserves `self.adapter.api_base` via `OLLAMA_API_BASE` (#34, #35, #37).
+- `bloom_child_env` now preserves `OLLAMA_API_BASE` while continuing to drop unrelated API keys, and `OllamaModelAdapter` resolves the configured Msty local AI port (default `11964`) instead of hardcoding `11434` when `msty_host` is set (#35, #37).
+- `secure_write` and `secure_create` in `src/safe_io.py` now loop `os.write` over a `memoryview` until all bytes are written, preventing silent truncation on short writes (#35, #37).
 
 ## v6.4.0 - 2026-12-17
 
