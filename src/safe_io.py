@@ -19,6 +19,18 @@ def secure_mkdir(path: Path) -> Path:
     return path
 
 
+def _write_all(fd: int, raw: bytes) -> None:
+    """Write all bytes of ``raw`` to ``fd``, looping across short writes."""
+    with memoryview(raw) as view:
+        total = 0
+        length = len(view)
+        while total < length:
+            written = os.write(fd, view[total:])
+            if written <= 0:
+                raise OSError("short write: os.write returned 0 bytes")
+            total += written
+
+
 def secure_write(path: Path, data: Union[str, bytes]) -> Path:
     """Create or replace ``path`` as mode 0600. Fails if ``path`` is a symlink."""
     secure_mkdir(path.parent)
@@ -26,7 +38,7 @@ def secure_write(path: Path, data: Union[str, bytes]) -> Path:
     flags = os.O_WRONLY | os.O_CREAT | os.O_TRUNC | _NOFOLLOW
     fd = os.open(str(path), flags, 0o600)
     try:
-        os.write(fd, raw)
+        _write_all(fd, raw)
         os.fchmod(fd, 0o600)
     finally:
         os.close(fd)
@@ -40,7 +52,7 @@ def secure_create(path: Path, data: Union[str, bytes]) -> Path:
     flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | _NOFOLLOW
     fd = os.open(str(path), flags, 0o600)
     try:
-        os.write(fd, raw)
+        _write_all(fd, raw)
         os.fchmod(fd, 0o600)
     finally:
         os.close(fd)
