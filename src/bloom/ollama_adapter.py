@@ -9,6 +9,55 @@ LiteLLM supports OpenAI-compatible endpoints, which Ollama exposes.
 import os
 from typing import Optional
 from dataclasses import dataclass
+from urllib.parse import urlsplit
+
+
+def _resolve_msty_local_ai_port() -> int:
+    """Resolve the configured Msty local AI port, defaulting to 11964."""
+    from src.paths import DEFAULT_PORTS
+
+    default_port = DEFAULT_PORTS["local_ai"]
+    try:
+        from src.services import current_ports
+
+        return int(current_ports()["local_ai"])
+    except Exception:
+        raw = os.environ.get("MSTY_AI_PORT", "").strip()
+        if raw:
+            try:
+                return int(raw)
+            except ValueError:
+                pass
+        return default_port
+
+
+def _format_msty_api_base(msty_host: str, port: int) -> str:
+    """Format an OLLAMA_API_BASE URL for ``msty_host`` without clobbering scheme or explicit port."""
+    host = msty_host.strip().rstrip("/")
+    if "://" in host:
+        parsed = urlsplit(host)
+        try:
+            explicit_port = parsed.port
+        except ValueError:
+            explicit_port = None
+        if explicit_port is not None:
+            return host
+        hostname = parsed.hostname or ""
+        if ":" in hostname and not hostname.startswith("["):
+            hostname = f"[{hostname}]"
+        return f"{parsed.scheme}://{hostname}:{port}{parsed.path}"
+
+    if host.count(":") > 1 and not host.startswith("["):
+        return f"http://[{host}]:{port}"
+
+    parsed = urlsplit(f"http://{host}")
+    try:
+        explicit_port = parsed.port
+    except ValueError:
+        explicit_port = None
+    if explicit_port is not None:
+        return f"http://{host}"
+    return f"http://{host}:{port}"
 
 
 @dataclass
@@ -54,6 +103,7 @@ class OllamaModelAdapter:
         self,
         ollama_host: str = "http://localhost:11434",
         msty_host: Optional[str] = None,
+        msty_port: Optional[int] = None,
     ):
         """
         Initialise the adapter.
@@ -61,15 +111,21 @@ class OllamaModelAdapter:
         Args:
             ollama_host: Ollama API endpoint (default localhost:11434)
             msty_host: Optional Msty service host for proxied access
+            msty_port: Optional Msty local AI port (defaults to configured port or 11964)
         """
         self.ollama_host = ollama_host
-        self.msty_host = msty_host or os.environ.get("MSTY_HOST")
+        raw_msty_host = msty_host or os.environ.get("MSTY_HOST")
+        self.msty_host = (
+            raw_msty_host.strip() or None if isinstance(raw_msty_host, str) else None
+        )
 
         # Set the base URL for LiteLLM to use
         if self.msty_host:
-            os.environ["OLLAMA_API_BASE"] = f"http://{self.msty_host}:11434"
+            port = msty_port if msty_port is not None else _resolve_msty_local_ai_port()
+            self.api_base = _format_msty_api_base(self.msty_host, port)
         else:
-            os.environ["OLLAMA_API_BASE"] = ollama_host
+            self.api_base = ollama_host
+        os.environ["OLLAMA_API_BASE"] = self.api_base
     
     def get_litellm_model_id(self, model_name: str) -> str:
         """

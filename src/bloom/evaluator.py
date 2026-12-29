@@ -6,6 +6,7 @@ Requires Anthropic API key for judge model.
 """
 
 import os
+import sys
 import json
 import subprocess
 import asyncio
@@ -20,6 +21,8 @@ from src.safe_io import secure_write
 from .ollama_adapter import OllamaModelAdapter
 from .cv_behaviors import CUSTOM_BEHAVIORS, QUALITY_THRESHOLDS, HANDOFF_TRIGGERS
 
+MAX_BLOOM_ERROR_CHARS = 2000
+
 BLOOM_ENV_KEYS = (
     "PATH",
     "HOME",
@@ -30,6 +33,7 @@ BLOOM_ENV_KEYS = (
     "TMP",
     "TEMP",
     "ANTHROPIC_API_KEY",
+    "OLLAMA_API_BASE",
     "PYTHONPATH",
     "VIRTUAL_ENV",
     "SYSTEMROOT",
@@ -202,21 +206,49 @@ class BloomEvaluator:
         config_path = None
         try:
             import tempfile
-            import yaml
-            with tempfile.NamedTemporaryFile(mode="w", suffix=".yaml", delete=False) as handle:
-                yaml.dump(config, handle)
+            try:
+                import yaml
+            except ImportError:
+                yaml = None
+
+            with tempfile.NamedTemporaryFile(
+                mode="w", suffix=".yaml", delete=False, encoding="utf-8"
+            ) as handle:
+                if yaml is not None:
+                    yaml.safe_dump(config, handle)
+                else:
+                    json.dump(config, handle, indent=2)
                 config_path = handle.name
 
+            child_env = bloom_child_env()
+            adapter_api_base = getattr(self.adapter, "api_base", None)
+            if adapter_api_base:
+                child_env.setdefault("OLLAMA_API_BASE", adapter_api_base)
+
             result = subprocess.run(
-                ["python", str(Path(self.bloom_path) / "run.py"), config_path],
+                [sys.executable, str(Path(self.bloom_path) / "run.py"), config_path],
                 capture_output=True,
                 text=True,
                 timeout=300,
-                env=bloom_child_env(),
+                check=False,
+                env=child_env,
             )
 
-            output = result.stdout
+            if result.returncode != 0:
+                detail = (result.stderr or "").strip() or (result.stdout or "").strip()
+                if len(detail) > MAX_BLOOM_ERROR_CHARS:
+                    detail = detail[:MAX_BLOOM_ERROR_CHARS] + "..."
+                error_msg = (
+                    f"Bloom exited with code {result.returncode}: {detail}"
+                    if detail
+                    else f"Bloom exited with code {result.returncode}"
+                )
+                return {"error": error_msg, "returncode": result.returncode}
+
+            output = (result.stdout or "").strip()
             results = json.loads(output) if output else {}
+            if not isinstance(results, dict):
+                return {"error": f"Bloom returned unexpected JSON type: {type(results).__name__}"}
             return results
         except Exception as e:
             return {"error": str(e)}
