@@ -29,7 +29,7 @@
 
 **Let the AI you already use plan, check and look after your local AI in Msty Studio, and let your local model ask for stronger help only when it needs it.**
 
-**New in v6.5.0.** A second process, `msty-local-desk`, gives a stronger local model a small desk of tools. It can ask a frontier model, read the workspace, and write only on a scratch branch, and it deletes or moves a file only when your own message names the path and says yes. Bloom evaluations now report a failed run with its error instead of hiding it, and safe file writes no longer stop short.
+**New in v6.5.0.** A second process, `msty-local-desk`, gives a stronger local model a small desk of tools. It can ask a frontier model, read the workspace and write only on a scratch branch. It deletes or moves a file only when your own message names the path and says yes. Bloom evaluations now report a failed run with its error instead of hiding it, and safe file writes no longer stop short.
 
 **Quick start.** Needs Python 3.10 or newer. Run `pip install msty-admin-mcp` in a virtual environment, then add `msty-admin-mcp` to your MCP host. The full steps are in [Installation](#installation).
 
